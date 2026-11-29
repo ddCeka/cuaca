@@ -442,7 +442,14 @@ fn main() {
         config.city = city;
     }
 
-    let client = Client::new();
+    let client = Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .unwrap_or_else(|err| {
+            eprintln!("Failed to initialize HTTP client: {err}");
+            process::exit(1);
+        });
+
     let response = client
         .get("https://api.openweathermap.org/data/2.5/weather")
         .query(&[
