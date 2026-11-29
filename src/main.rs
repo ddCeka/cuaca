@@ -263,7 +263,9 @@ fn format_weather(weather_data: &Value, config: &Config, now_utc: DateTime<Utc>)
     let wind_raw = format!("Wind speed: {:.1} {}", wind_speed, windspeedunits);
     let wind_speed_str = apply_hex_color(&wind_raw, &config.color.wind, config.use_colors, false);
 
-    let offset = Duration::hours(config.timeplus) - Duration::hours(config.timeminus);
+    let api_timezone_secs = weather_data["timezone"].as_i64().unwrap_or(0);
+    let manual_offset = Duration::hours(config.timeplus) - Duration::hours(config.timeminus);
+    let offset = Duration::seconds(api_timezone_secs) + manual_offset;
     let sunrise_datetime: DateTime<Utc> = Utc.timestamp_opt(sunrise, 0).unwrap();
     let sunset_datetime: DateTime<Utc> = Utc.timestamp_opt(sunset, 0).unwrap();
 
@@ -571,12 +573,13 @@ temp = "#123456"
             "weather": [{ "main": "Clear" }],
             "main": { "temp": 28.45 },
             "wind": { "speed": 3.2 },
-            "sys": { "sunrise": 0, "sunset": 43200 }
+            "sys": { "sunrise": 0, "sunset": 43200 },
+            "timezone": 25200
         });
         let config = Config {
             city: String::from("Surabaya"),
             units: String::from("metric"),
-            timeplus: 7,
+            timeplus: 0,
             timeminus: 0,
             showcityname: true,
             showdate: true,
