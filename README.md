@@ -24,7 +24,7 @@ The original script had tables that didn't fit on small screens.
 
 > **Prerequisites:** Requires **Rust 1.85.0 or newer** (Rust 2024 edition).
 >
-> **Termux (Android / Bionic) support:** `cuaca` uses `rustls` with the `ring` crypto provider instead of `aws-lc-rs`, so it compiles cleanly on Termux without requiring `cmake` or glibc headers (`pkg install rust`).
+> **Termux (Android / Bionic) support:** `cuaca` uses `native-tls` linked against Termux's system OpenSSL (`pkg install rust openssl pkg-config`).
 
 1. Clone the repository:
 
@@ -44,6 +44,7 @@ The original script had tables that didn't fit on small screens.
 cuaca [OPTIONS]
 ```
 
+- `-c`, `--city <CITY>`: Override the configured city for a single run (e.g., `cuaca --city "Bangkok, TH"` or `cuaca --city "São Paulo"`).
 - `-h`, `--help`: Print usage instructions, the active `cuaca.toml` path, and a summary of configuration options.
 - `-V`, `--version`: Print version information.
 
@@ -60,7 +61,7 @@ If the configuration file does not exist, a default one will be created automati
 ### General Options
 
 - `api_key`: Your OpenWeatherMap API key.
-- `city`: The city for which to fetch weather data (e.g., `"London, GB"` or `"New York"`).
+- `city`: The city and optional ISO country code for which to fetch weather data (e.g., `"London, GB"`, `"Singapore, SG"`, or `"Bangkok, TH"`).
 - `units`: Units for temperature and wind speed (`"metric"` or `"imperial"`).
 - `timeplus`: Hours to add to the UTC timezone (adjusts sunrise, sunset, and displayed date). You can find your timezone offset at https://www.timeanddate.com/.
 - `timeminus`: Hours to subtract from the UTC timezone (adjusts sunrise, sunset, and displayed date).
