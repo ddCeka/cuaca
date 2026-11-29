@@ -116,7 +116,7 @@ See README.md for full examples and default hex values.",
     )
 }
 
-fn load_or_init_config(config_path: &Path) -> Config {
+fn try_load_or_init_config(config_path: &Path) -> Result<Config, String> {
     if !config_path.exists() {
         let default_config = Config::default();
         let toml_string =
@@ -132,17 +132,16 @@ fn load_or_init_config(config_path: &Path) -> Config {
             "No config detected, config made at {}.",
             config_path.display()
         );
-        return default_config;
+        return Ok(default_config);
     }
 
     let config_content = fs::read_to_string(config_path).expect("Failed to read config file");
-    let config: Config = toml::from_str(&config_content).unwrap_or_else(|err| {
-        eprintln!(
+    let config: Config = toml::from_str(&config_content).map_err(|err| {
+        format!(
             "Failed to parse config file at {}:\n{err}",
             config_path.display()
-        );
-        process::exit(1);
-    });
+        )
+    })?;
 
     let toml_string = toml::to_string(&config).expect("Failed to serialize merged config");
     if toml_string != config_content {
@@ -151,7 +150,14 @@ fn load_or_init_config(config_path: &Path) -> Config {
             .expect("Failed to write merged config to file");
     }
 
-    config
+    Ok(config)
+}
+
+fn load_or_init_config(config_path: &Path) -> Config {
+    try_load_or_init_config(config_path).unwrap_or_else(|err| {
+        eprintln!("{err}");
+        process::exit(1);
+    })
 }
 
 fn read_config() -> Config {
@@ -439,6 +445,20 @@ mod tests {
         assert!(help.contains("CONFIGURATION:"));
         assert!(help.contains("api_key"));
         assert!(help.contains("[color] section:"));
+    }
+
+    #[test]
+    fn errors_without_overwriting_on_invalid_toml() {
+        let path = temp_config_path("invalid");
+        let broken_toml = r#"api_key = "unclosed_quote"#;
+        fs::write(&path, broken_toml).unwrap();
+
+        let result = try_load_or_init_config(&path);
+        assert!(result.is_err());
+
+        let still_on_disk = fs::read_to_string(&path).unwrap();
+        assert_eq!(still_on_disk, broken_toml);
+        let _ = fs::remove_file(path);
     }
 
     #[test]
