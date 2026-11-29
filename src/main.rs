@@ -250,13 +250,13 @@ fn format_weather(weather_data: &Value, config: &Config, now_utc: DateTime<Utc>)
     let (art, weather_str) = match weather {
         "Clear" => (
             [
-                "             ",
-                r"   \   /     ",
-                "    .-.      ",
-                " ‒ (   ) ‒   ",
-                "    ʻ-ʻ      ",
-                r"   /   \     ",
-                "             ",
+                "               ",
+                r"    \   /      ",
+                "     .-.       ",
+                "  ‒ (   ) ‒    ",
+                "     ʻ-ʻ       ",
+                r"    /   \      ",
+                "               ",
             ],
             apply_hex_color(
                 "Weather: clear",
