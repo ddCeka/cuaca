@@ -385,10 +385,6 @@ fn main() {
         }
     }
 
-    rustls::crypto::ring::default_provider()
-        .install_default()
-        .ok();
-
     let config = read_config();
 
     let client = Client::new();
