@@ -136,7 +136,13 @@ fn load_or_init_config(config_path: &Path) -> Config {
     }
 
     let config_content = fs::read_to_string(config_path).expect("Failed to read config file");
-    let config: Config = toml::from_str(&config_content).unwrap_or_default();
+    let config: Config = toml::from_str(&config_content).unwrap_or_else(|err| {
+        eprintln!(
+            "Failed to parse config file at {}:\n{err}",
+            config_path.display()
+        );
+        process::exit(1);
+    });
 
     let toml_string = toml::to_string(&config).expect("Failed to serialize merged config");
     if toml_string != config_content {
