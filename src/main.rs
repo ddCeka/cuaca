@@ -78,6 +78,54 @@ impl Default for Config {
     }
 }
 
+struct CliArgs {
+    city: Option<String>,
+}
+
+fn parse_args<I>(args: I) -> Result<CliArgs, String>
+where
+    I: IntoIterator<Item = String>,
+{
+    let mut cli = CliArgs { city: None };
+    let mut iter = args.into_iter();
+
+    while let Some(arg) = iter.next() {
+        match arg.as_str() {
+            "-h" | "--help" => {
+                println!("{}", format_help(&default_config_path()));
+                process::exit(0);
+            }
+            "-V" | "--version" => {
+                println!("cuaca {}", env!("CARGO_PKG_VERSION"));
+                process::exit(0);
+            }
+            "-c" | "--city" => {
+                let value = iter
+                    .next()
+                    .ok_or_else(|| String::from("Option '--city' requires a city name."))?;
+                if value.trim().is_empty() {
+                    return Err(String::from("Option '--city' requires a city name."));
+                }
+                cli.city = Some(value);
+            }
+            _ if arg.starts_with("--city=") => {
+                let value = &arg["--city=".len()..];
+                if value.trim().is_empty() {
+                    return Err(String::from("Option '--city=' requires a city name."));
+                }
+                cli.city = Some(value.to_string());
+            }
+            other => {
+                return Err(format!(
+                    "Unknown argument: {other}\nTry 'cuaca --help' for more information."
+                ));
+            }
+        }
+    }
+
+    Ok(cli)
+}
+
 fn default_config_path() -> PathBuf {
     let mut path = dirs::config_dir().expect("Failed to get config directory");
     path.push("cuaca");
@@ -91,6 +139,7 @@ fn format_help(config_path: &Path) -> String {
 USAGE:\n    \
     cuaca [OPTIONS]\n\n\
 OPTIONS:\n    \
+    -c, --city     Override configured city\n    \
     -h, --help     Print help information\n    \
     -V, --version  Print version information\n\n\
 CONFIGURATION:\n    \
@@ -380,24 +429,15 @@ fn format_weather(weather_data: &Value, config: &Config, now_utc: DateTime<Utc>)
 }
 
 fn main() {
-    if let Some(arg) = env::args().nth(1) {
-        match arg.as_str() {
-            "-h" | "--help" => {
-                println!("{}", format_help(&default_config_path()));
-                return;
-            }
-            "-V" | "--version" => {
-                println!("cuaca {}", env!("CARGO_PKG_VERSION"));
-                return;
-            }
-            other => {
-                eprintln!("Unknown argument: {other}\nTry 'cuaca --help' for more information.");
-                process::exit(1);
-            }
-        }
-    }
+    let cli = parse_args(env::args().skip(1)).unwrap_or_else(|err| {
+        eprintln!("{err}");
+        process::exit(1);
+    });
 
-    let config = read_config();
+    let mut config = read_config();
+    if let Some(city) = cli.city {
+        config.city = city;
+    }
 
     let client = Client::new();
     let response = client
@@ -509,6 +549,20 @@ temp = "#123456"
         assert!(persisted.contains(r#"units = "metric""#));
         assert!(persisted.contains(r##"city = "#34BFA0""##));
         let _ = fs::remove_file(path);
+    }
+
+    #[test]
+    fn parses_city_cli_flag_with_spaces_and_special_chars() {
+        let args = vec![String::from("--city"), String::from("São Paulo, BR")];
+        let parsed = parse_args(args).unwrap();
+        assert_eq!(parsed.city.as_deref(), Some("São Paulo, BR"));
+
+        let eq_args = vec![String::from("--city=New York, US")];
+        let eq_parsed = parse_args(eq_args).unwrap();
+        assert_eq!(eq_parsed.city.as_deref(), Some("New York, US"));
+
+        assert!(parse_args(vec![String::from("--city")]).is_err());
+        assert!(parse_args(vec![String::from("--city=")]).is_err());
     }
 
     #[test]
