@@ -126,6 +126,13 @@ where
     Ok(cli)
 }
 
+fn apply_cli_overrides(config: &mut Config, cli: CliArgs) {
+    if let Some(city) = cli.city {
+        config.city = city;
+        config.showcityname = true;
+    }
+}
+
 fn default_config_path() -> PathBuf {
     let mut path = dirs::config_dir().expect("Failed to get config directory");
     path.push("cuaca");
@@ -139,7 +146,7 @@ fn format_help(config_path: &Path) -> String {
 USAGE:\n    \
     cuaca [OPTIONS]\n\n\
 OPTIONS:\n    \
-    -c, --city <CITY>  Override configured city\n    \
+    -c, --city <CITY>  Override city and show its name\n    \
     -h, --help         Print help information\n    \
     -V, --version      Print version information\n\n\
 CONFIGURATION:\n    \
@@ -438,9 +445,7 @@ fn main() {
     });
 
     let mut config = read_config();
-    if let Some(city) = cli.city {
-        config.city = city;
-    }
+    apply_cli_overrides(&mut config, cli);
 
     let client = Client::builder()
         .timeout(std::time::Duration::from_secs(10))
@@ -508,6 +513,31 @@ mod tests {
         assert!(help.contains("CONFIGURATION:"));
         assert!(help.contains("api_key"));
         assert!(help.contains("[color] section:"));
+
+        for line in help.lines() {
+            if !line.contains("cuaca.toml") {
+                assert!(
+                    line.chars().count() <= 60,
+                    "Help line exceeds 60 columns ({} chars): {line}",
+                    line.chars().count()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn cli_city_override_updates_city_and_forces_showcityname() {
+        let mut config = Config {
+            city: String::from("Surabaya"),
+            showcityname: false,
+            ..Config::default()
+        };
+
+        let cli = parse_args(vec![String::from("--city"), String::from("Bangkok, TH")]).unwrap();
+        apply_cli_overrides(&mut config, cli);
+
+        assert_eq!(config.city, "Bangkok, TH");
+        assert!(config.showcityname);
     }
 
     #[test]
