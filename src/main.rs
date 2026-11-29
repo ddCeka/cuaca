@@ -408,16 +408,29 @@ fn main() {
             ("APPID", config.api_key.as_str()),
         ])
         .send()
-        .expect("Failed to send request");
+        .unwrap_or_else(|err| {
+            eprintln!("Failed to reach OpenWeatherMap: {err}");
+            process::exit(1);
+        });
 
-    if response.status().is_success() {
-        let weather_data: Value = response.json().expect("Failed to parse JSON");
+    let status = response.status();
+    if status.is_success() {
+        let weather_data: Value = response.json().unwrap_or_else(|err| {
+            eprintln!("Failed to parse weather response: {err}");
+            process::exit(1);
+        });
         let output = format_weather(&weather_data, &config, Utc::now());
-        println!("{}", output);
+        println!("{output}");
     } else {
-        eprintln!(
-            "Failed to fetch weather data: Your API key and/or city name are missing from the config file, if they aren't missing, check the spelling of your city here https://openweathermap.org/"
-        );
+        match status.as_u16() {
+            401 => eprintln!("Invalid or missing API key (HTTP 401). Check your config file."),
+            404 => eprintln!(
+                "City '{}' not found (HTTP 404). Check spelling at https://openweathermap.org",
+                config.city
+            ),
+            _ => eprintln!("Failed to fetch weather data (HTTP {status})."),
+        }
+        process::exit(1);
     }
 }
 
