@@ -8,7 +8,9 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process;
 
-#[derive(Deserialize, Serialize, Clone, PartialEq, Debug)]
+#[derive(
+    Deserialize, Serialize, Clone, PartialEq, Debug,
+)]
 #[serde(default)]
 struct ColorConfig {
     city: String,
@@ -46,7 +48,9 @@ impl Default for ColorConfig {
     }
 }
 
-#[derive(Deserialize, Serialize, Clone, PartialEq, Debug)]
+#[derive(
+    Deserialize, Serialize, Clone, PartialEq, Debug,
+)]
 #[serde(default)]
 struct Config {
     api_key: String,
@@ -92,11 +96,17 @@ where
     while let Some(arg) = iter.next() {
         match arg.as_str() {
             "-h" | "--help" => {
-                println!("{}", format_help(&default_config_path()));
+                println!(
+                    "{}",
+                    format_help(&default_config_path())
+                );
                 process::exit(0);
             }
             "-V" | "--version" => {
-                println!("cuaca {}", env!("CARGO_PKG_VERSION"));
+                println!(
+                    "cuaca {}",
+                    env!("CARGO_PKG_VERSION")
+                );
                 process::exit(0);
             }
             "-c" | "--city" => {
@@ -104,14 +114,18 @@ where
                     .next()
                     .ok_or_else(|| String::from("Option '--city' requires a city name."))?;
                 if value.trim().is_empty() {
-                    return Err(String::from("Option '--city' requires a city name."));
+                    return Err(String::from(
+                        "Option '--city' requires a city name.",
+                    ));
                 }
                 cli.city = Some(value);
             }
             _ if arg.starts_with("--city=") => {
                 let value = &arg["--city=".len()..];
                 if value.trim().is_empty() {
-                    return Err(String::from("Option '--city=' requires a city name."));
+                    return Err(String::from(
+                        "Option '--city=' requires a city name.",
+                    ));
                 }
                 cli.city = Some(value.to_string());
             }
@@ -134,7 +148,8 @@ fn apply_cli_overrides(config: &mut Config, cli: CliArgs) {
 }
 
 fn default_config_path() -> PathBuf {
-    let mut path = dirs::config_dir().expect("Failed to get config directory");
+    let mut path = dirs::config_dir()
+        .expect("Failed to get config directory");
     path.push("cuaca");
     path.push("cuaca.toml");
     path
@@ -155,7 +170,7 @@ CONFIGURATION:\n    \
     General keys:\n    \
     api_key        OpenWeatherMap API key (required)\n    \
     city           City name, e.g. \"London, GB\" (required)\n    \
-    units          \"metric\" (°C, m/s) or \"imperial\" (°F, mph)\n    \
+    units          \"metric\" (°C, m/s), \"imperial\" (°F, mph)\n    \
     timeplus       Extra hours added to city timezone\n    \
     timeminus      Extra hours subtracted from city timezone\n    \
     showcityname   Display the city name (true/false)\n    \
@@ -173,17 +188,23 @@ See README.md for examples and default hex values.",
     )
 }
 
-fn try_load_or_init_config(config_path: &Path) -> Result<Config, String> {
+fn try_load_or_init_config(
+    config_path: &Path,
+) -> Result<Config, String> {
     if !config_path.exists() {
         let default_config = Config::default();
-        let toml_string =
-            toml::to_string(&default_config).expect("Failed to serialize default config");
+        let toml_string = toml::to_string(&default_config)
+            .expect("Failed to serialize default config");
         if let Some(parent) = config_path.parent() {
-            fs::create_dir_all(parent).expect("Failed to create config directory");
+            fs::create_dir_all(parent).expect(
+                "Failed to create config directory",
+            );
         }
-        let mut file = File::create(config_path).expect("Failed to create config file");
-        file.write_all(toml_string.as_bytes())
-            .expect("Failed to write default config to file");
+        let mut file = File::create(config_path)
+            .expect("Failed to create config file");
+        file.write_all(toml_string.as_bytes()).expect(
+            "Failed to write default config to file",
+        );
 
         println!(
             "No config detected, config made at {}.",
@@ -192,29 +213,36 @@ fn try_load_or_init_config(config_path: &Path) -> Result<Config, String> {
         return Ok(default_config);
     }
 
-    let config_content = fs::read_to_string(config_path).expect("Failed to read config file");
-    let config: Config = toml::from_str(&config_content).map_err(|err| {
-        format!(
-            "Failed to parse config file at {}:\n{err}",
-            config_path.display()
-        )
-    })?;
+    let config_content = fs::read_to_string(config_path)
+        .expect("Failed to read config file");
+    let config: Config = toml::from_str(&config_content)
+        .map_err(|err| {
+            format!(
+                "Failed to parse config file at {}:\n{err}",
+                config_path.display()
+            )
+        })?;
 
-    let toml_string = toml::to_string(&config).expect("Failed to serialize merged config");
+    let toml_string = toml::to_string(&config)
+        .expect("Failed to serialize merged config");
     if toml_string != config_content {
-        let mut file = File::create(config_path).expect("Failed to create config file");
-        file.write_all(toml_string.as_bytes())
-            .expect("Failed to write merged config to file");
+        let mut file = File::create(config_path)
+            .expect("Failed to create config file");
+        file.write_all(toml_string.as_bytes()).expect(
+            "Failed to write merged config to file",
+        );
     }
 
     Ok(config)
 }
 
 fn load_or_init_config(config_path: &Path) -> Config {
-    try_load_or_init_config(config_path).unwrap_or_else(|err| {
-        eprintln!("{err}");
-        process::exit(1);
-    })
+    try_load_or_init_config(config_path).unwrap_or_else(
+        |err| {
+            eprintln!("{err}");
+            process::exit(1);
+        },
+    )
 }
 
 fn read_config() -> Config {
@@ -222,7 +250,8 @@ fn read_config() -> Config {
 }
 
 fn parse_hex_color(hex: &str) -> Option<(u8, u8, u8)> {
-    let hex = hex.trim().strip_prefix('#').unwrap_or(hex.trim());
+    let hex =
+        hex.trim().strip_prefix('#').unwrap_or(hex.trim());
     if hex.len() != 6 {
         return None;
     }
@@ -232,26 +261,46 @@ fn parse_hex_color(hex: &str) -> Option<(u8, u8, u8)> {
     Some((r, g, b))
 }
 
-fn apply_hex_color(text: &str, hex: &str, use_colors: bool, bold: bool) -> String {
+fn apply_hex_color(
+    text: &str,
+    hex: &str,
+    use_colors: bool,
+    bold: bool,
+) -> String {
     if !use_colors {
         return text.to_string();
     }
     match parse_hex_color(hex) {
-        Some((r, g, b)) if bold => format!("\x1b[1;38;2;{r};{g};{b}m{text}\x1b[0m"),
-        Some((r, g, b)) => format!("\x1b[38;2;{r};{g};{b}m{text}\x1b[0m"),
+        Some((r, g, b)) if bold => {
+            format!("\x1b[1;38;2;{r};{g};{b}m{text}\x1b[0m")
+        }
+        Some((r, g, b)) => {
+            format!("\x1b[38;2;{r};{g};{b}m{text}\x1b[0m")
+        }
         None if bold => format!("\x1b[1m{text}\x1b[0m"),
         None => text.to_string(),
     }
 }
 
-fn format_weather(weather_data: &Value, config: &Config, now_utc: DateTime<Utc>) -> String {
+fn format_weather(
+    weather_data: &Value,
+    config: &Config,
+    now_utc: DateTime<Utc>,
+) -> String {
     let weather = weather_data["weather"][0]["main"]
         .as_str()
         .unwrap_or("Unknown");
-    let temp = weather_data["main"]["temp"].as_f64().unwrap_or(0.0);
-    let wind_speed = weather_data["wind"]["speed"].as_f64().unwrap_or(0.0);
-    let sunrise = weather_data["sys"]["sunrise"].as_i64().unwrap_or(0);
-    let sunset = weather_data["sys"]["sunset"].as_i64().unwrap_or(0);
+    let temp = weather_data["main"]["temp"]
+        .as_f64()
+        .unwrap_or(0.0);
+    let wind_speed = weather_data["wind"]["speed"]
+        .as_f64()
+        .unwrap_or(0.0);
+    let sunrise = weather_data["sys"]["sunrise"]
+        .as_i64()
+        .unwrap_or(0);
+    let sunset =
+        weather_data["sys"]["sunset"].as_i64().unwrap_or(0);
 
     let windspeedunits = match config.units.as_str() {
         "metric" => "m/s",
@@ -265,17 +314,36 @@ fn format_weather(weather_data: &Value, config: &Config, now_utc: DateTime<Utc>)
         _ => "K",
     };
 
-    let temp_raw = format!("Temperature: {:.1}{}", temp, temp_unit);
-    let temp_str = apply_hex_color(&temp_raw, &config.color.temp, config.use_colors, false);
+    let temp_raw =
+        format!("Temperature: {:.1}{}", temp, temp_unit);
+    let temp_str = apply_hex_color(
+        &temp_raw,
+        &config.color.temp,
+        config.use_colors,
+        false,
+    );
 
-    let wind_raw = format!("Wind speed: {:.1} {}", wind_speed, windspeedunits);
-    let wind_speed_str = apply_hex_color(&wind_raw, &config.color.wind, config.use_colors, false);
+    let wind_raw = format!(
+        "Wind speed: {:.1} {}",
+        wind_speed, windspeedunits
+    );
+    let wind_speed_str = apply_hex_color(
+        &wind_raw,
+        &config.color.wind,
+        config.use_colors,
+        false,
+    );
 
-    let api_timezone_secs = weather_data["timezone"].as_i64().unwrap_or(0);
-    let manual_offset = Duration::hours(config.timeplus) - Duration::hours(config.timeminus);
-    let offset = Duration::seconds(api_timezone_secs) + manual_offset;
-    let sunrise_datetime: DateTime<Utc> = Utc.timestamp_opt(sunrise, 0).unwrap();
-    let sunset_datetime: DateTime<Utc> = Utc.timestamp_opt(sunset, 0).unwrap();
+    let api_timezone_secs =
+        weather_data["timezone"].as_i64().unwrap_or(0);
+    let manual_offset = Duration::hours(config.timeplus)
+        - Duration::hours(config.timeminus);
+    let offset = Duration::seconds(api_timezone_secs)
+        + manual_offset;
+    let sunrise_datetime: DateTime<Utc> =
+        Utc.timestamp_opt(sunrise, 0).unwrap();
+    let sunset_datetime: DateTime<Utc> =
+        Utc.timestamp_opt(sunset, 0).unwrap();
 
     let adjusted_sunrise = sunrise_datetime + offset;
     let adjusted_sunset = sunset_datetime + offset;
@@ -285,12 +353,19 @@ fn format_weather(weather_data: &Value, config: &Config, now_utc: DateTime<Utc>)
         _ => "%H:%M",
     };
 
-    let sunrisestring = adjusted_sunrise.format(time_format).to_string();
-    let sunsetstring = adjusted_sunset.format(time_format).to_string();
+    let sunrisestring =
+        adjusted_sunrise.format(time_format).to_string();
+    let sunsetstring =
+        adjusted_sunset.format(time_format).to_string();
 
     let city_str = if config.showcityname {
         let city_raw = format!("City: {}", config.city);
-        apply_hex_color(&city_raw, &config.color.city, config.use_colors, true)
+        apply_hex_color(
+            &city_raw,
+            &config.color.city,
+            config.use_colors,
+            true,
+        )
     } else {
         String::new()
     };
@@ -304,7 +379,12 @@ fn format_weather(weather_data: &Value, config: &Config, now_utc: DateTime<Utc>)
     );
 
     let sunset_raw = format!("Sunset: {sunsetstring}");
-    let sunset_str = apply_hex_color(&sunset_raw, &config.color.sunset, config.use_colors, false);
+    let sunset_str = apply_hex_color(
+        &sunset_raw,
+        &config.color.sunset,
+        config.use_colors,
+        false,
+    );
 
     let (art, weather_str) = match weather {
         "Clear" => (
@@ -413,9 +493,20 @@ fn format_weather(weather_data: &Value, config: &Config, now_utc: DateTime<Utc>)
 
     let date_str = if config.showdate {
         let adjusted_now = now_utc + offset;
-        let date = adjusted_now.format("%A, %d %B %Y").to_string();
-        let label = apply_hex_color("Date: ", &config.color.date_label, config.use_colors, false);
-        let value = apply_hex_color(&date, &config.color.date_value, config.use_colors, false);
+        let date =
+            adjusted_now.format("%A, %d %B %Y").to_string();
+        let label = apply_hex_color(
+            "Date: ",
+            &config.color.date_label,
+            config.use_colors,
+            false,
+        );
+        let value = apply_hex_color(
+            &date,
+            &config.color.date_value,
+            config.use_colors,
+            false,
+        );
         format!("{label}{value}")
     } else {
         String::new()
@@ -439,10 +530,11 @@ fn format_weather(weather_data: &Value, config: &Config, now_utc: DateTime<Utc>)
 }
 
 fn main() {
-    let cli = parse_args(env::args().skip(1)).unwrap_or_else(|err| {
-        eprintln!("{err}");
-        process::exit(1);
-    });
+    let cli = parse_args(env::args().skip(1))
+        .unwrap_or_else(|err| {
+            eprintln!("{err}");
+            process::exit(1);
+        });
 
     let mut config = read_config();
     apply_cli_overrides(&mut config, cli);
@@ -451,7 +543,9 @@ fn main() {
         .timeout(std::time::Duration::from_secs(10))
         .build()
         .unwrap_or_else(|err| {
-            eprintln!("Failed to initialize HTTP client: {err}");
+            eprintln!(
+                "Failed to initialize HTTP client: {err}"
+            );
             process::exit(1);
         });
 
@@ -474,16 +568,24 @@ fn main() {
             eprintln!("Failed to parse weather response: {err}");
             process::exit(1);
         });
-        let output = format_weather(&weather_data, &config, Utc::now());
+        let output = format_weather(
+            &weather_data,
+            &config,
+            Utc::now(),
+        );
         println!("{output}");
     } else {
         match status.as_u16() {
-            401 => eprintln!("Invalid or missing API key (HTTP 401). Check your config file."),
+            401 => eprintln!(
+                "Invalid or missing API key (HTTP 401). Check your config file."
+            ),
             404 => eprintln!(
                 "City '{}' not found (HTTP 404). Check spelling at https://openweathermap.org",
                 config.city
             ),
-            _ => eprintln!("Failed to fetch weather data (HTTP {status})."),
+            _ => eprintln!(
+                "Failed to fetch weather data (HTTP {status})."
+            ),
         }
         process::exit(1);
     }
@@ -500,12 +602,14 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        std::env::temp_dir().join(format!("cuaca_{test_name}_{nanos}.toml"))
+        std::env::temp_dir()
+            .join(format!("cuaca_{test_name}_{nanos}.toml"))
     }
 
     #[test]
     fn renders_help_text_with_version_and_config_path() {
-        let help = format_help(Path::new("/tmp/cuaca/cuaca.toml"));
+        let help =
+            format_help(Path::new("/tmp/cuaca/cuaca.toml"));
         assert!(help.contains(env!("CARGO_PKG_VERSION")));
         assert!(help.contains("/tmp/cuaca/cuaca.toml"));
         assert!(help.contains("--help"));
@@ -526,14 +630,19 @@ mod tests {
     }
 
     #[test]
-    fn cli_city_override_updates_city_and_forces_showcityname() {
+    fn cli_city_override_updates_city_and_forces_showcityname()
+     {
         let mut config = Config {
             city: String::from("Surabaya"),
             showcityname: false,
             ..Config::default()
         };
 
-        let cli = parse_args(vec![String::from("--city"), String::from("Bangkok, TH")]).unwrap();
+        let cli = parse_args(vec![
+            String::from("--city"),
+            String::from("Bangkok, TH"),
+        ])
+        .unwrap();
         apply_cli_overrides(&mut config, cli);
 
         assert_eq!(config.city, "Bangkok, TH");
@@ -549,7 +658,8 @@ mod tests {
         let result = try_load_or_init_config(&path);
         assert!(result.is_err());
 
-        let still_on_disk = fs::read_to_string(&path).unwrap();
+        let still_on_disk =
+            fs::read_to_string(&path).unwrap();
         assert_eq!(still_on_disk, broken_toml);
         let _ = fs::remove_file(path);
     }
@@ -587,22 +697,41 @@ temp = "#123456"
 
         let persisted = fs::read_to_string(&path).unwrap();
         assert!(persisted.contains(r#"units = "metric""#));
-        assert!(persisted.contains(r##"city = "#34BFA0""##));
+        assert!(
+            persisted.contains(r##"city = "#34BFA0""##)
+        );
         let _ = fs::remove_file(path);
     }
 
     #[test]
-    fn parses_city_cli_flag_with_spaces_and_special_chars() {
-        let args = vec![String::from("--city"), String::from("São Paulo, BR")];
+    fn parses_city_cli_flag_with_spaces_and_special_chars()
+    {
+        let args = vec![
+            String::from("--city"),
+            String::from("São Paulo, BR"),
+        ];
         let parsed = parse_args(args).unwrap();
-        assert_eq!(parsed.city.as_deref(), Some("São Paulo, BR"));
+        assert_eq!(
+            parsed.city.as_deref(),
+            Some("São Paulo, BR")
+        );
 
-        let eq_args = vec![String::from("--city=New York, US")];
+        let eq_args =
+            vec![String::from("--city=New York, US")];
         let eq_parsed = parse_args(eq_args).unwrap();
-        assert_eq!(eq_parsed.city.as_deref(), Some("New York, US"));
+        assert_eq!(
+            eq_parsed.city.as_deref(),
+            Some("New York, US")
+        );
 
-        assert!(parse_args(vec![String::from("--city")]).is_err());
-        assert!(parse_args(vec![String::from("--city=")]).is_err());
+        assert!(
+            parse_args(vec![String::from("--city")])
+                .is_err()
+        );
+        assert!(
+            parse_args(vec![String::from("--city=")])
+                .is_err()
+        );
     }
 
     #[test]
@@ -625,7 +754,9 @@ temp = "#123456"
             use_colors: false,
             ..Config::default()
         };
-        let now = Utc.with_ymd_and_hms(2026, 5, 1, 20, 0, 0).unwrap();
+        let now = Utc
+            .with_ymd_and_hms(2026, 5, 1, 20, 0, 0)
+            .unwrap();
 
         let output = format_weather(&data, &config, now);
         assert!(output.contains("City: Surabaya"));
@@ -634,7 +765,9 @@ temp = "#123456"
         assert!(output.contains("Wind speed: 3.2 m/s"));
         assert!(output.contains("Sunrise: 07:00"));
         assert!(output.contains("Sunset: 19:00"));
-        assert!(output.contains("Date: Saturday, 02 May 2026"));
+        assert!(
+            output.contains("Date: Saturday, 02 May 2026")
+        );
     }
 
     #[test]
@@ -652,7 +785,9 @@ temp = "#123456"
             showdate: false,
             ..Config::default()
         };
-        let now = Utc.with_ymd_and_hms(2026, 5, 1, 12, 0, 0).unwrap();
+        let now = Utc
+            .with_ymd_and_hms(2026, 5, 1, 12, 0, 0)
+            .unwrap();
 
         let output = format_weather(&data, &config, now);
         assert!(!output.contains("City:"));
@@ -680,11 +815,15 @@ temp = "#123456"
         config.color.temp = String::from("#E08256");
         config.color.wind = String::from("not-a-hex");
 
-        let now = Utc.with_ymd_and_hms(2025, 1, 15, 12, 0, 0).unwrap();
+        let now = Utc
+            .with_ymd_and_hms(2025, 1, 15, 12, 0, 0)
+            .unwrap();
         let output = format_weather(&data, &config, now);
 
         assert!(output.contains("\x1b[38;2;224;130;86mTemperature: 25.0°C\x1b[0m"));
         assert!(output.contains("Wind speed: 5.0 m/s"));
-        assert!(!output.contains("\x1b[38;2;0;0;0mWind speed:"));
+        assert!(
+            !output.contains("\x1b[38;2;0;0;0mWind speed:")
+        );
     }
 }
