@@ -135,31 +135,32 @@ fn default_config_path() -> PathBuf {
 
 fn format_help(config_path: &Path) -> String {
     format!(
-        "cuaca {} - A lightweight CLI weather forecast tool\n\n\
+        "cuaca {} - Lightweight CLI weather forecast tool\n\n\
 USAGE:\n    \
     cuaca [OPTIONS]\n\n\
 OPTIONS:\n    \
-    -c, --city     Override configured city\n    \
-    -h, --help     Print help information\n    \
-    -V, --version  Print version information\n\n\
+    -c, --city <CITY>  Override configured city\n    \
+    -h, --help         Print help information\n    \
+    -V, --version      Print version information\n\n\
 CONFIGURATION:\n    \
-    On first run default config file is created automatically at:\n    \
+    Default config is created automatically at:\n    \
     {}\n\n    \
     General keys:\n    \
     api_key        OpenWeatherMap API key (required)\n    \
     city           City name, e.g. \"London, GB\" (required)\n    \
     units          \"metric\" (°C, m/s) or \"imperial\" (°F, mph)\n    \
-    timeplus       Hours to add to UTC for local time/date\n    \
-    timeminus      Hours to subtract from UTC for local time/date\n    \
+    timeplus       Extra hours added to city timezone\n    \
+    timeminus      Extra hours subtracted from city timezone\n    \
     showcityname   Display the city name (true/false)\n    \
     showdate       Display the current date (true/false)\n    \
     timeformat     \"24\" or \"12\" hour clock format\n    \
-    use_colors     Enable 24-bit ANSI hex colors (true/false)\n\n    \
+    use_colors     Enable 24-bit hex colors (true/false)\n\n    \
     [color] section:\n    \
-    Customize individual elements with #RRGGBB hex codes \n    \
-    (e.g city, temp, wind, sunrise, sunset, date_label,\n    \
-    date_value, clear, clouds, rain, snow, thunderstorm, other).\n\n    \
-See README.md for full examples and default hex values.",
+    Customize elements with #RRGGBB hex codes:\n    \
+    city, temp, wind, sunrise, sunset, date_label,\n    \
+    date_value, clear, clouds, rain, snow,\n    \
+    thunderstorm, other.\n\n\
+See README.md for examples and default hex values.",
         env!("CARGO_PKG_VERSION"),
         config_path.display()
     )

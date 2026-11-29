@@ -63,8 +63,8 @@ If the configuration file does not exist, a default one will be created automati
 - `api_key`: Your OpenWeatherMap API key.
 - `city`: The city and optional ISO country code for which to fetch weather data (e.g., `"London, GB"`, `"Singapore, SG"`, or `"Bangkok, TH"`).
 - `units`: Units for temperature and wind speed (`"metric"` or `"imperial"`).
-- `timeplus`: Hours to add to the UTC timezone (adjusts sunrise, sunset, and displayed date). You can find your timezone offset at https://www.timeanddate.com/.
-- `timeminus`: Hours to subtract from the UTC timezone (adjusts sunrise, sunset, and displayed date).
+- `timeplus`: Extra hours to add on top of the city's detected timezone (default: `0`).
+- `timeminus`: Extra hours to subtract from the city's detected timezone (default: `0`).
 - `showcityname`: Whether to display the city name (`true` or `false`).
 - `showdate`: Whether to display the current date (`true` or `false`).
 - `timeformat`: Time format for sunrise and sunset times (`"24"` or `"12"`).
