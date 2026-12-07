@@ -9,10 +9,11 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 toml = "1.1.0"
 dirs = "7.0.0"
-jiff = "1.1.0"
+jiff = { version = "1.1", default-features = false, features = ["std"] }
 
 [profile.release]
 debug = false
 strip = true
-lto = "thin"
+lto = true
 codegen-units = 1
+panic = "abort"

@@ -1,4 +1,4 @@
-use chrono::{DateTime, Duration, TimeZone, Utc};
+use jiff::{Timestamp, ToSpan};
 use reqwest::blocking::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -285,7 +285,7 @@ fn apply_hex_color(
 fn format_weather(
     weather_data: &Value,
     config: &Config,
-    now_utc: DateTime<Utc>,
+    now_utc: Timestamp,
 ) -> String {
     let weather = weather_data["weather"][0]["main"]
         .as_str()
@@ -336,14 +336,13 @@ fn format_weather(
 
     let api_timezone_secs =
         weather_data["timezone"].as_i64().unwrap_or(0);
-    let manual_offset = Duration::hours(config.timeplus)
-        - Duration::hours(config.timeminus);
-    let offset = Duration::seconds(api_timezone_secs)
-        + manual_offset;
-    let sunrise_datetime: DateTime<Utc> =
-        Utc.timestamp_opt(sunrise, 0).unwrap();
-    let sunset_datetime: DateTime<Utc> =
-        Utc.timestamp_opt(sunset, 0).unwrap();
+    let offset = api_timezone_secs
+        .seconds()
+        .hours(config.timeplus - config.timeminus);
+    let sunrise_datetime =
+        Timestamp::from_second(sunrise).unwrap();
+    let sunset_datetime =
+        Timestamp::from_second(sunset).unwrap();
 
     let adjusted_sunrise = sunrise_datetime + offset;
     let adjusted_sunset = sunset_datetime + offset;
@@ -354,9 +353,9 @@ fn format_weather(
     };
 
     let sunrisestring =
-        adjusted_sunrise.format(time_format).to_string();
+        adjusted_sunrise.strftime(time_format).to_string();
     let sunsetstring =
-        adjusted_sunset.format(time_format).to_string();
+        adjusted_sunset.strftime(time_format).to_string();
 
     let city_str = if config.showcityname {
         let city_raw = format!("City: {}", config.city);
@@ -493,8 +492,9 @@ fn format_weather(
 
     let date_str = if config.showdate {
         let adjusted_now = now_utc + offset;
-        let date =
-            adjusted_now.format("%A, %d %B %Y").to_string();
+        let date = adjusted_now
+            .strftime("%A, %d %B %Y")
+            .to_string();
         let label = apply_hex_color(
             "Date: ",
             &config.color.date_label,
@@ -571,7 +571,7 @@ fn main() {
         let output = format_weather(
             &weather_data,
             &config,
-            Utc::now(),
+            Timestamp::now(),
         );
         println!("{output}");
     } else {
@@ -594,6 +594,7 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use jiff::{civil, tz::TimeZone};
     use serde_json::json;
     use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -754,8 +755,10 @@ temp = "#123456"
             use_colors: false,
             ..Config::default()
         };
-        let now = Utc
-            .with_ymd_and_hms(2026, 5, 1, 20, 0, 0)
+        let now = TimeZone::UTC
+            .to_timestamp(
+                civil::date(2026, 5, 1).at(20, 0, 0, 0),
+            )
             .unwrap();
 
         let output = format_weather(&data, &config, now);
@@ -785,8 +788,10 @@ temp = "#123456"
             showdate: false,
             ..Config::default()
         };
-        let now = Utc
-            .with_ymd_and_hms(2026, 5, 1, 12, 0, 0)
+        let now = TimeZone::UTC
+            .to_timestamp(
+                civil::date(2026, 5, 1).at(12, 0, 0, 0),
+            )
             .unwrap();
 
         let output = format_weather(&data, &config, now);
@@ -815,8 +820,10 @@ temp = "#123456"
         config.color.temp = String::from("#E08256");
         config.color.wind = String::from("not-a-hex");
 
-        let now = Utc
-            .with_ymd_and_hms(2025, 1, 15, 12, 0, 0)
+        let now = TimeZone::UTC
+            .to_timestamp(
+                civil::date(2025, 1, 15).at(12, 0, 0, 0),
+            )
             .unwrap();
         let output = format_weather(&data, &config, now);
 
