@@ -9,22 +9,26 @@ The original script had tables that didn't fit on small screens.
 
 ### Pre-built binaries (GitHub Releases):
 
-1. Download the `.tar.gz` archive for your platform from the [Releases](https://github.com/ddCeka/cuaca/releases) page:
+1. Download the archive for your platform from the [Releases](https://github.com/ddCeka/cuaca/releases) page:
    - Linux (`x86_64`): `cuaca-linux-x86_64.tar.gz`
-   - macOS Apple Silicon (`aarch64`): `cuaca-macos-aarch64.tar.gz`
-   - macOS Intel (`x86_64`): `cuaca-macos-x86_64.tar.gz`
-   - Windows (`x86_64`): `cuaca-windows-x86_64.tar.gz`
+   - Linux (`aarch64`): `cuaca-linux-aarch64.tar.gz`
+   - Android / Termux (`aarch64`): `cuaca-android-aarch64.tar.gz`
+   - Windows (`x86_64`): `cuaca-windows-x86_64.zip`
+   - Windows (`aarch64`): `cuaca-windows-aarch64.zip`
 
 2. Extract the binary and place it in a directory in your `PATH`:
-   ```sh
-   tar -xzf cuaca-<platform>.tar.gz
-   ```
+   - **Linux / Android (Termux):**
+     ```sh
+     tar -xzf cuaca-<platform>.tar.gz
+     ```
+   - **Windows:**
+     Extract `cuaca-windows-<arch>.zip` and add `cuaca.exe` to your `PATH`.
 
 ### From source:
 
 > **Prerequisites:** Requires **Rust 1.85.0 or newer** (Rust 2024 edition).
 >
-> **Termux (Android / Bionic) support:** `cuaca` uses `native-tls` linked against Termux's system OpenSSL (`pkg install rust openssl pkg-config`).
+> **Termux (Android / Bionic) support:** `cuaca` uses `ureq` with `native-tls` linked against Termux's system OpenSSL (`pkg install rust openssl pkg-config`). If building without system OpenSSL headers, pass `--features vendored-tls`.
 
 1. Clone the repository:
 
@@ -52,8 +56,7 @@ cuaca [OPTIONS]
 
 The application reads its configuration file from your system's standard config directory:
 
-- **Linux:** `~/.config/cuaca/cuaca.toml`
-- **macOS:** `~/Library/Application Support/cuaca/cuaca.toml`
+- **Linux / Android (Termux):** `~/.config/cuaca/cuaca.toml`
 - **Windows:** `%APPDATA%\cuaca\cuaca.toml`
 
 If the configuration file does not exist, a default one will be created automatically. If an existing configuration file is missing any options, `cuaca` automatically fills in the missing fields with default values and updates the file.
