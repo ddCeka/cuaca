@@ -1,7 +1,10 @@
 [package]
 name = "cuaca"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
+authors = ["ddCeka"]
+description = "A Weather cli tool using openweather api"
+license = "MIT"
 
 [features]
 vendored-tls = ["dep:openssl"]
