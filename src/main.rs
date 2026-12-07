@@ -1,5 +1,4 @@
 use jiff::{Timestamp, ToSpan};
-use reqwest::blocking::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::env;
@@ -7,6 +6,8 @@ use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process;
+use ureq::Agent;
+use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
 #[derive(
     Deserialize, Serialize, Clone, PartialEq, Debug,
@@ -539,55 +540,66 @@ fn main() {
     let mut config = read_config();
     apply_cli_overrides(&mut config, cli);
 
-    let client = Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
-        .build()
-        .unwrap_or_else(|err| {
+    let config_builder = Agent::config_builder()
+        .timeout_global(Some(
+            std::time::Duration::from_secs(10),
+        ))
+        .tls_config(
+            TlsConfig::builder()
+                .provider(TlsProvider::NativeTls)
+                .root_certs(RootCerts::PlatformVerifier)
+                .build(),
+        );
+    let agent: Agent = config_builder.build().into();
+
+    let result = agent
+        .get("https://api.openweathermap.org/data/2.5/weather")
+        .query("q", &config.city)
+        .query("units", &config.units)
+        .query("APPID", &config.api_key)
+        .call();
+
+    match result {
+        Ok(mut response) => {
+            let weather_data: Value = response
+                .body_mut()
+                .read_json()
+                .unwrap_or_else(|err| {
+                    eprintln!("Failed to parse weather response: {err}");
+                    process::exit(1);
+                });
+            let output = format_weather(
+                &weather_data,
+                &config,
+                Timestamp::now(),
+            );
+            println!("{output}");
+        }
+        Err(ureq::Error::StatusCode(401)) => {
             eprintln!(
-                "Failed to initialize HTTP client: {err}"
+                "Invalid or missing API key (HTTP 401). Check your config file."
             );
             process::exit(1);
-        });
-
-    let response = client
-        .get("https://api.openweathermap.org/data/2.5/weather")
-        .query(&[
-            ("q", config.city.as_str()),
-            ("units", config.units.as_str()),
-            ("APPID", config.api_key.as_str()),
-        ])
-        .send()
-        .unwrap_or_else(|err| {
-            eprintln!("Failed to reach OpenWeatherMap: {err}");
-            process::exit(1);
-        });
-
-    let status = response.status();
-    if status.is_success() {
-        let weather_data: Value = response.json().unwrap_or_else(|err| {
-            eprintln!("Failed to parse weather response: {err}");
-            process::exit(1);
-        });
-        let output = format_weather(
-            &weather_data,
-            &config,
-            Timestamp::now(),
-        );
-        println!("{output}");
-    } else {
-        match status.as_u16() {
-            401 => eprintln!(
-                "Invalid or missing API key (HTTP 401). Check your config file."
-            ),
-            404 => eprintln!(
+        }
+        Err(ureq::Error::StatusCode(404)) => {
+            eprintln!(
                 "City '{}' not found (HTTP 404). Check spelling at https://openweathermap.org",
                 config.city
-            ),
-            _ => eprintln!(
-                "Failed to fetch weather data (HTTP {status})."
-            ),
+            );
+            process::exit(1);
         }
-        process::exit(1);
+        Err(ureq::Error::StatusCode(code)) => {
+            eprintln!(
+                "Failed to fetch weather data (HTTP {code})."
+            );
+            process::exit(1);
+        }
+        Err(err) => {
+            eprintln!(
+                "Failed to reach OpenWeatherMap: {err}"
+            );
+            process::exit(1);
+        }
     }
 }
 
