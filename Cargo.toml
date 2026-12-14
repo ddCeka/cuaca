@@ -19,8 +19,8 @@ dirs = "7.0.0"
 jiff = { version = "1.1", default-features = false, features = ["std"] }
 
 [profile.release]
-debug = false
-strip = true
+opt-level = "z"
 lto = true
 codegen-units = 1
+strip = true
 panic = "abort"
